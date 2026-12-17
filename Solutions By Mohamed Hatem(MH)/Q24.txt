@@ -1,0 +1,33 @@
+--q24
+WITH TicketTotals AS (
+    -- الخطوة الأولى: حساب إجمالي تكلفة كل تذكرة (مع إعطاء 0 للتذاكر بدون تفكيك)
+    SELECT 
+        t.ticket_id,
+        t.customer_id,
+        COALESCE(SUM(b.cost_egp), 0) AS ticket_total_cost_egp
+    FROM tickets t
+    LEFT JOIN ticket_breakdown b 
+        ON t.ticket_id = b.ticket_id
+    GROUP BY t.ticket_id, t.customer_id
+),
+CustomerAverages AS (
+    -- الخطوة الثانية: حساب متوسط إجماليات التذاكر لكل عميل
+    SELECT 
+        ticket_id,
+        customer_id,
+        ticket_total_cost_egp,
+        AVG(ticket_total_cost_egp) OVER (
+            PARTITION BY customer_id
+        ) AS customer_avg_ticket_cost_egp
+    FROM TicketTotals
+)
+-- الخطوة الثالثة: تصفية التذاكر التي تكاليفها أكبر من متوسط العميل
+SELECT 
+    ticket_id,
+    customer_id,
+    ticket_total_cost_egp,
+    customer_avg_ticket_cost_egp
+FROM CustomerAverages
+WHERE ticket_total_cost_egp > customer_avg_ticket_cost_egp
+ORDER BY customer_id, ticket_id;
+--=======================================

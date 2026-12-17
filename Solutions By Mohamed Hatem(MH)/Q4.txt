@@ -1,0 +1,14 @@
+-- Q4
+)
+SELECT *
+FROM customers c
+where not exists (select 1 from tickets t where c.customer_id = t.customer_id)
+
+-- Total CX = 200
+SELECT COUNT(*) AS total_CX FROM customers;
+
+-- Total distinct CX with tickets = 166
+SELECT COUNT(DISTINCT customer_id) AS cx_with_tickets FROM tickets;
+
+-- Total CX - total distinct CX with tickets = count of NULL CX with tickets which is 200 - 166 = 34
+-- This is a validation step to check if I solved it correctly

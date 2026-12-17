@@ -1,0 +1,19 @@
+--	Q3
+SELECT
+t.ticket_id,
+t.customer_id,
+t.priority,
+t.created_at,
+t.channel
+FROM tickets t
+where not exists (select 1 from ticket_details td where t.ticket_id = td.ticket_id)
+
+-- total tickets 3500
+SELECT COUNT(*) AS total_tickets FROM tickets;
+--  total distinct tickets = 3272
+SELECT COUNT(DISTINCT ticket_id) AS tickets_with_details FROM ticket_details;
+-- total tickets - total distinct tickets = count of null tickets and 3500-3272=228 
+-- which is the number of retruned rows
+-- this is valdiotion step to check if i solve correctly
+
+-- ================================================================

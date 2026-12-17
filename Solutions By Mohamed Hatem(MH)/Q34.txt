@@ -1,0 +1,28 @@
+-- q34
+WITH RankedAssignments AS (
+    SELECT 
+        ticket_id,
+        agent_id,
+        started_at,
+        LAG(agent_id) OVER (
+            PARTITION BY ticket_id 
+            ORDER BY started_at, assignment_id
+        ) AS prev_agent_id
+    FROM ticket_agent_assignments
+)
+SELECT 
+    ticket_id,
+    COUNT(*) AS assignment_intervals,
+        SUM(CASE 
+        WHEN prev_agent_id IS NOT NULL AND agent_id <> prev_agent_id THEN 1 
+        ELSE 0 
+    END) AS handoff_count,
+        SUM(CASE 
+        WHEN prev_agent_id IS NOT NULL AND agent_id = prev_agent_id THEN 1 
+        ELSE 0 
+    END) AS same_agent_reassignments
+
+FROM RankedAssignments
+GROUP BY ticket_id
+ORDER BY ticket_id;
+--===================================================

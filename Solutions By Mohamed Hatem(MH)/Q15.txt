@@ -1,0 +1,27 @@
+-- Q15
+SELECT 
+    status_event_id,
+    ticket_id,
+    escalated_at,
+    previous_status,
+    next_status
+FROM (
+    SELECT 
+        status_event_id,
+        ticket_id,
+        status_at AS escalated_at,
+        status,
+        LAG(status) OVER (
+            PARTITION BY ticket_id 
+            ORDER BY status_at ASC, status_event_id ASC
+        ) AS previous_status,
+        LEAD(status) OVER (
+            PARTITION BY ticket_id 
+            ORDER BY status_at ASC, status_event_id ASC
+        ) AS next_status
+    FROM ticket_status_history
+) AS t
+WHERE status = 'Escalated'
+ORDER BY ticket_id, status_event_id;
+
+--===========================

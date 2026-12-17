@@ -1,0 +1,7 @@
+-- Q1
+select c.customer_id, c.customer_name, count(t.ticket_id) ticket_count
+from customers c
+left join tickets t on c.customer_id=t.customer_id
+group by  c.customer_id, c.customer_name
+order by ticket_count desc
+--============================================================================

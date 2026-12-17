@@ -1,0 +1,14 @@
+-- Q2
+SELECT
+t.ticket_id,
+t.customer_id,
+t.priority,
+t.created_at,
+c.customer_name,
+c.customer_segment,
+td.ticket_name,
+td.ticket_type
+FROM tickets t
+left join customers c on t.customer_id = c.customer_id
+left join ticket_details td on t.ticket_id = td.ticket_id
+--==============================

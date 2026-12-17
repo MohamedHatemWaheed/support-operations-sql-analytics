@@ -1,0 +1,17 @@
+-- q35
+SELECT 
+    ag.agent_id,
+    ag.agent_name,
+    ag.team,
+    COUNT(asgn.assignment_id) AS active_assignments
+FROM support_agents ag
+LEFT JOIN ticket_agent_assignments asgn
+    ON ag.agent_id = asgn.agent_id
+   AND asgn.started_at <= '2025-04-15 12:00:00'
+   AND (asgn.ended_at IS NULL OR asgn.ended_at > '2025-04-15 12:00:00')
+GROUP BY 
+    ag.agent_id,
+    ag.agent_name,
+    ag.team
+ORDER BY ag.agent_id;
+--===========================

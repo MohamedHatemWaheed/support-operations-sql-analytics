@@ -1,0 +1,52 @@
+-- q37
+WITH Months AS (
+    SELECT CAST('2025-01-01' AS DATE) AS month_start
+    UNION ALL SELECT CAST('2025-02-01' AS DATE)
+    UNION ALL SELECT CAST('2025-03-01' AS DATE)
+    UNION ALL SELECT CAST('2025-04-01' AS DATE)
+    UNION ALL SELECT CAST('2025-05-01' AS DATE)
+    UNION ALL SELECT CAST('2025-06-01' AS DATE)
+),
+Grid AS (
+    SELECT 
+        c.customer_id,
+        m.month_start
+    FROM customers c
+    CROSS JOIN Months m
+),
+MonthlyActuals AS (
+    SELECT 
+        t.customer_id,
+        DATEFROMPARTS(YEAR(b.occurred_at), MONTH(b.occurred_at), 1) AS month_start,
+        SUM(b.cost_egp) AS monthly_cost_egp
+    FROM ticket_breakdown b
+    JOIN tickets t ON b.ticket_id = t.ticket_id
+    WHERE b.occurred_at >= '2025-01-01' 
+      AND b.occurred_at < '2025-07-01'
+    GROUP BY 
+        t.customer_id,
+        DATEFROMPARTS(YEAR(b.occurred_at), MONTH(b.occurred_at), 1)
+),
+FullGridCounts AS (
+    SELECT 
+        g.customer_id,
+        g.month_start,
+        COALESCE(a.monthly_cost_egp, 0) AS monthly_cost_egp
+    FROM Grid g
+    LEFT JOIN MonthlyActuals a 
+        ON g.customer_id = a.customer_id 
+       AND g.month_start = a.month_start
+)
+SELECT 
+    customer_id,
+    month_start,
+    monthly_cost_egp,
+    SUM(monthly_cost_egp) OVER (
+        PARTITION BY customer_id 
+        ORDER BY month_start
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS cumulative_cost_egp
+FROM FullGridCounts
+ORDER BY customer_id, month_start;
+
+--======================================

@@ -1,0 +1,37 @@
+-- q38
+WITH CustomerEscalations AS (
+    SELECT 
+        c.region,
+        c.customer_id,
+        c.customer_name,
+        COUNT(h.status_event_id) AS escalation_events
+    FROM ticket_status_history h
+    JOIN tickets t ON h.ticket_id = t.ticket_id
+    JOIN customers c ON t.customer_id = c.customer_id
+    WHERE h.status = 'Escalated'
+    GROUP BY 
+        c.region,
+        c.customer_id,
+        c.customer_name
+),
+RankedCustomers AS (
+    SELECT 
+        region,
+        customer_id,
+        customer_name,
+        escalation_events,
+        DENSE_RANK() OVER (
+            PARTITION BY region 
+            ORDER BY escalation_events DESC
+        ) AS region_rank
+    FROM CustomerEscalations
+)
+SELECT 
+    region,
+    region_rank,
+    customer_id,
+    customer_name,
+    escalation_events
+FROM RankedCustomers
+WHERE region_rank <= 3
+ORDER BY region, region_rank, customer_id;

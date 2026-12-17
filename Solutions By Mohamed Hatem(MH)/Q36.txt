@@ -1,0 +1,66 @@
+--q36
+WITH Months AS (
+    SELECT CAST('2025-01-01' AS DATE) AS month_start
+    UNION ALL SELECT CAST('2025-02-01' AS DATE)
+    UNION ALL SELECT CAST('2025-03-01' AS DATE)
+    UNION ALL SELECT CAST('2025-04-01' AS DATE)
+    UNION ALL SELECT CAST('2025-05-01' AS DATE)
+    UNION ALL SELECT CAST('2025-06-01' AS DATE)
+),
+Segments AS (
+    SELECT DISTINCT customer_segment
+    FROM customers
+),
+Grid AS (
+    SELECT 
+        m.month_start,
+        s.customer_segment
+    FROM Months m
+    CROSS JOIN Segments s
+),
+MonthlyActuals AS (
+    SELECT 
+        DATEFROMPARTS(YEAR(t.created_at), MONTH(t.created_at), 1) AS month_start,
+        c.customer_segment,
+        COUNT(t.ticket_id) AS ticket_count
+    FROM tickets t
+    JOIN customers c ON t.customer_id = c.customer_id
+    WHERE t.created_at >= '2025-01-01' 
+      AND t.created_at < '2025-07-01'
+    GROUP BY 
+        DATEFROMPARTS(YEAR(t.created_at), MONTH(t.created_at), 1),
+        c.customer_segment
+),
+FullGridCounts AS (
+    SELECT 
+        g.month_start,
+        g.customer_segment,
+        COALESCE(a.ticket_count, 0) AS ticket_count
+    FROM Grid g
+    LEFT JOIN MonthlyActuals a 
+        ON g.month_start = a.month_start 
+       AND g.customer_segment = a.customer_segment
+),
+LaggedCounts AS (
+    SELECT 
+        month_start,
+        customer_segment,
+        ticket_count,
+        LAG(ticket_count) OVER (
+            PARTITION BY customer_segment 
+            ORDER BY month_start
+        ) AS prev_month_count
+    FROM FullGridCounts
+)
+SELECT 
+    month_start,
+    customer_segment,
+    ticket_count,
+    prev_month_count,
+    CAST(
+        (ticket_count - prev_month_count) * 100.0 / NULLIF(prev_month_count, 0) 
+        AS DECIMAL(10, 2)
+    ) AS mom_pct_change
+FROM LaggedCounts
+ORDER BY month_start, customer_segment;
+--==========================

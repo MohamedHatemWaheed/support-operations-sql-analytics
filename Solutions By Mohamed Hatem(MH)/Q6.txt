@@ -1,0 +1,10 @@
+-- q6
+select distinct c.customer_id, customer_name
+from customers c
+where exists(Select * from tickets t
+join ticket_status_history tsh
+on t.ticket_id = tsh.ticket_id
+where status= 'Escalated' and t.customer_id = c.customer_id
+)
+
+--=======================

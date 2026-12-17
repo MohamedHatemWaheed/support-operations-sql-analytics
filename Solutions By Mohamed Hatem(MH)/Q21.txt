@@ -1,0 +1,28 @@
+--q21
+WITH RankedBreakdowns AS (
+    SELECT 
+        b.breakdown_id,
+        b.ticket_id,
+        b.effort_minutes,
+        b.cost_egp,
+        h.status AS active_status,
+        ROW_NUMBER() OVER (
+            PARTITION BY b.breakdown_id 
+            ORDER BY h.status_at DESC, h.status_event_id DESC
+        ) AS rn
+    FROM ticket_breakdown b
+    JOIN ticket_status_history h 
+        ON b.ticket_id = h.ticket_id 
+       AND h.status_at <= b.occurred_at
+)
+SELECT 
+    ticket_id,
+    active_status,
+    COUNT(breakdown_id) AS breakdown_events,
+    SUM(effort_minutes) AS total_effort_minutes,
+    SUM(cost_egp) AS total_cost_egp
+FROM RankedBreakdowns
+WHERE rn = 1
+GROUP BY ticket_id, active_status
+ORDER BY ticket_id, active_status;
+--===================================

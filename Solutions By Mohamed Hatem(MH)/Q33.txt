@@ -1,0 +1,33 @@
+-- q33
+WITH FirstEscalationEvents AS (
+    SELECT 
+        ticket_id,
+        MIN(status_at) AS first_escalated_at
+    FROM ticket_status_history
+    WHERE status = 'Escalated'
+    GROUP BY ticket_id
+)
+SELECT 
+    e.ticket_id,
+    e.first_escalated_at,
+    a.assignment_id,
+    a.agent_id,
+    a.agent_name,
+    a.team
+FROM FirstEscalationEvents e
+OUTER APPLY (
+    SELECT TOP (1)
+        asgn.assignment_id,
+        ag.agent_id,
+        ag.agent_name,
+        ag.team
+    FROM ticket_agent_assignments asgn
+    INNER JOIN support_agents ag 
+        ON asgn.agent_id = ag.agent_id
+    WHERE asgn.ticket_id = e.ticket_id
+      AND asgn.started_at <= e.first_escalated_at
+      AND (asgn.ended_at IS NULL OR asgn.ended_at > e.first_escalated_at)
+    ORDER BY asgn.started_at DESC
+) a
+ORDER BY e.ticket_id;
+--=================================

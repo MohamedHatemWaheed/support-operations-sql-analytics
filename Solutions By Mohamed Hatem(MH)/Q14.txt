@@ -1,0 +1,35 @@
+--Q14
+WITH status_intervel AS (
+    SELECT
+        ticket_id,
+        status,
+        status_at AS interval_start,
+        COALESCE(
+            LEAD(status_at) OVER (
+                PARTITION BY ticket_id 
+                ORDER BY status_at ASC, status_event_id ASC
+            ),
+            '2025-07-01 00:00:00'
+        ) AS interval_end,
+        CASE 
+            WHEN LEAD(status_at) OVER (
+                PARTITION BY ticket_id 
+                ORDER BY status_at ASC, status_event_id ASC
+            ) IS NULL THEN 1 
+            ELSE 0 
+        END AS is_cutoff_censored
+    FROM ticket_status_history
+    WHERE status_at < '2025-07-01 00:00:00'
+)
+SELECT 
+    t.ticket_id,
+    COALESCE(SUM(CASE WHEN si.status = 'Pending Customer' THEN 1 ELSE 0 END), 0) AS pending_visits,
+    COALESCE(SUM(CASE WHEN si.status = 'Pending Customer' THEN DATEDIFF(MINUTE, si.interval_start, si.interval_end) ELSE 0 END), 0) AS pending_minutes,
+    COALESCE(MAX(CASE WHEN si.status = 'Pending Customer' THEN si.is_cutoff_censored ELSE 0 END), 0) AS includes_cutoff_censored_visit
+FROM tickets t
+LEFT JOIN status_intervel si 
+    ON t.ticket_id = si.ticket_id
+GROUP BY t.ticket_id
+ORDER BY t.ticket_id;
+
+--================================================

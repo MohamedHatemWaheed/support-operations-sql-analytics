@@ -1,0 +1,20 @@
+-- Q25
+with RankedSnapshots as(
+SELECT customer_id,
+snapshot_date previous_snapshot_date
+,LEAD(snapshot_date) over (partition by customer_id order by snapshot_date) as next_snapshot_date
+FROM customer_stability_observations
+),CalcDateGap as (
+SELECT customer_id,
+previous_snapshot_date,
+next_snapshot_date,
+DATEDIFF(DAY,previous_snapshot_date,next_snapshot_date)-1 missing_days
+FROM RankedSnapshots
+)
+select customer_id ,
+previous_snapshot_date , next_snapshot_date
+, missing_days
+from CalcDateGap
+where missing_days >=1
+ORDER BY customer_id, previous_snapshot_date;
+--===========================

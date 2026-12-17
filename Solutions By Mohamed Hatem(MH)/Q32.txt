@@ -1,0 +1,49 @@
+--q32
+WITH FirstResolutionEvents AS (
+    SELECT 
+        ticket_id,
+        MIN(status_at) AS first_resolved_at
+    FROM ticket_status_history
+    WHERE status = 'Resolved'
+    GROUP BY ticket_id
+)
+SELECT 
+    t.ticket_id,
+    t.customer_id,
+    t.created_at,
+    r.first_resolved_at,
+    s_created.stability_status AS stability_at_creation,
+    s_resolved.stability_status AS stability_at_first_resolution,
+    CASE 
+        WHEN s_created.stability_status IS NULL OR s_resolved.stability_status IS NULL THEN 'Unknown'      
+        WHEN l_resolved.stability_rank < l_created.stability_rank THEN 'Improved'      
+        WHEN l_resolved.stability_rank > l_created.stability_rank THEN 'Worsened'       
+        ELSE 'Unchanged'
+    END AS stability_change
+FROM tickets t
+INNER JOIN FirstResolutionEvents r 
+    ON t.ticket_id = r.ticket_id
+OUTER APPLY (
+    SELECT TOP (1)
+        obs.stability_status
+    FROM customer_stability_observations obs
+    WHERE obs.customer_id = t.customer_id
+      AND obs.snapshot_date <= t.created_at
+    ORDER BY obs.snapshot_date DESC
+) s_created
+OUTER APPLY (
+    SELECT TOP (1)
+        obs.stability_status
+    FROM customer_stability_observations obs
+    WHERE obs.customer_id = t.customer_id
+      AND obs.snapshot_date <= r.first_resolved_at
+    ORDER BY obs.snapshot_date DESC
+) s_resolved
+LEFT JOIN stability_levels l_created 
+    ON s_created.stability_status = l_created.stability_status
+LEFT JOIN stability_levels l_resolved 
+    ON s_resolved.stability_status = l_resolved.stability_status
+
+ORDER BY t.ticket_id;
+
+--===========================================

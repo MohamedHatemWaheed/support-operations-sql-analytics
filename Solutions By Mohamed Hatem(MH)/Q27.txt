@@ -1,0 +1,23 @@
+-- q27
+SELECT 
+    h.status_event_id,
+    h.ticket_id,
+    t.customer_id,
+    h.status_at AS escalated_at,
+    s.stability_status,
+    observation_date
+FROM ticket_status_history h
+INNER JOIN tickets t 
+    ON h.ticket_id = t.ticket_id
+OUTER APPLY (
+    SELECT TOP (1)
+        obs.stability_status,
+        obs.snapshot_date observation_date
+    FROM customer_stability_observations obs
+    WHERE obs.customer_id = t.customer_id
+      AND obs.snapshot_date <= h.status_at
+    ORDER BY observation_date DESC
+) s
+WHERE h.status = 'Escalated'
+ORDER BY h.status_event_id;
+--================

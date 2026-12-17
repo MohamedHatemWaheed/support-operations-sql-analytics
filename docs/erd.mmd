@@ -1,0 +1,73 @@
+erDiagram
+    customers ||--o{ tickets : "raises"
+    tickets ||--o| ticket_details : "has (0..1)"
+    tickets ||--|{ ticket_status_history : "has events"
+    tickets ||--o{ ticket_breakdown : "has work events"
+    tickets ||--o{ ticket_agent_assignments : "owned over time"
+    support_agents ||--o{ ticket_agent_assignments : "owns"
+    support_agents |o--o{ ticket_status_history : "changed_by (optional)"
+    customers ||--o{ customer_stability_observations : "observed"
+    stability_levels ||--o{ customer_stability_observations : "labels"
+
+    customers {
+        int customer_id PK
+        nvarchar customer_name
+        varchar customer_segment
+        varchar region
+        date onboarding_date
+    }
+    tickets {
+        int ticket_id PK
+        int customer_id FK
+        datetime2 created_at
+        varchar priority
+        varchar channel
+    }
+    ticket_details {
+        int ticket_id PK
+        nvarchar ticket_name
+        varchar ticket_type
+        varchar severity
+        nvarchar description
+    }
+    ticket_status_history {
+        int status_event_id PK
+        int ticket_id FK
+        varchar status
+        datetime2 status_at
+        int changed_by_agent_id FK
+        varchar status_reason
+    }
+    ticket_breakdown {
+        int breakdown_id PK
+        int ticket_id FK
+        datetime2 occurred_at
+        varchar breakdown_category
+        varchar component_name
+        int effort_minutes
+        decimal cost_egp
+        nvarchar breakdown_description
+    }
+    stability_levels {
+        varchar stability_status PK
+        tinyint stability_rank
+    }
+    customer_stability_observations {
+        int customer_id PK
+        date snapshot_date PK
+        varchar stability_status FK
+    }
+    support_agents {
+        int agent_id PK
+        nvarchar agent_name
+        varchar team
+        varchar region
+        date hire_date
+    }
+    ticket_agent_assignments {
+        int assignment_id PK
+        int ticket_id FK
+        int agent_id FK
+        datetime2 started_at
+        datetime2 ended_at
+    }

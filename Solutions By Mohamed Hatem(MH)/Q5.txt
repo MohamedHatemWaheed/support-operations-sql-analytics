@@ -1,0 +1,9 @@
+-- q5
+SELECT
+t.ticket_id, customer_id, created_at, priority,tbd.breakdown_category
+FROM tickets t
+left join ticket_breakdown tbd on t.ticket_id = tbd.ticket_id 
+--where not exists (select 1 from ticket_breakdown tbd where t.ticket_id = tbd.ticket_id)
+
+
+--=============================

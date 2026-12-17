@@ -1,0 +1,7 @@
+--q7
+select sa.agent_id, agent_name,
+team,count(tas.agent_id) assignment_count
+from ticket_agent_assignments tas
+right join support_agents sa on tas.agent_id= sa.agent_id
+group by sa.agent_id, agent_name, team
+--==================

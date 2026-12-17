@@ -1,0 +1,20 @@
+-- q26
+SELECT 
+    t.ticket_id,
+    t.customer_id,
+    t.created_at,
+    s.stability_status,
+    observation_date ,
+    DATEDIFF(DAY, s.observation_date, t.created_at) AS days_since_observation
+FROM tickets t
+OUTER APPLY (
+    SELECT TOP (1)
+        obs.stability_status,
+        obs.snapshot_date as observation_date 
+    FROM customer_stability_observations obs
+    WHERE obs.customer_id = t.customer_id
+      AND obs.snapshot_date <= t.created_at
+    ORDER BY observation_date DESC
+) s
+ORDER BY t.ticket_id;
+--===============================================

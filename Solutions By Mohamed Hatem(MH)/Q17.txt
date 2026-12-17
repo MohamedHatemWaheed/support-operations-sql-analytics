@@ -1,0 +1,18 @@
+-- q17
+-- ليها حلين تاني حل هو اللي بتاعي
+ SELECT 
+    ticket_id,
+    SUM(CASE WHEN status = 'Reopened' THEN 1 ELSE 0 END) AS reopen_count
+FROM ticket_status_history
+GROUP BY ticket_id
+ORDER BY ticket_id;
+ 
+SELECT t.ticket_id,
+ COUNT(tsh.ticket_id) AS reopen_count
+FROM tickets t
+ LEFT JOIN ticket_status_history tsh
+    ON t.ticket_id = tsh.ticket_id 
+    AND tsh.status = 'Reopened'
+GROUP BY t.ticket_id
+ORDER BY t.ticket_id;
+--=====================================

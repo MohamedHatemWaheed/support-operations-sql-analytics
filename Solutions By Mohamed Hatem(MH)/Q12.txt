@@ -1,0 +1,19 @@
+--q12
+SELECT 
+    t.ticket_id,
+    '2025-04-15 12:00:00' AS as_of_ts,
+    sh.status AS status_as_of,
+    sh.status_at AS status_since
+FROM tickets t
+CROSS APPLY (
+    SELECT TOP (1) 
+        tsh.status, 
+        tsh.status_at
+    FROM ticket_status_history tsh
+    WHERE tsh.ticket_id = t.ticket_id 
+      AND tsh.status_at <= '2025-04-15 12:00:00'
+    ORDER BY tsh.status_at DESC, tsh.status_event_id DESC
+) sh
+WHERE t.created_at <= '2025-04-15 12:00:00'
+ORDER BY t.ticket_id;
+--===========================================

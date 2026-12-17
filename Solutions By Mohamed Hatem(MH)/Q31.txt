@@ -1,0 +1,51 @@
+-- q31
+WITH RawObservations AS (
+    SELECT 
+        customer_id,
+        snapshot_date AS change_date,
+        stability_status AS new_status,
+        LAG(stability_status) OVER (
+            PARTITION BY customer_id 
+            ORDER BY snapshot_date
+        ) AS previous_status
+    FROM customer_stability_observations
+),
+ActualChanges AS (
+    SELECT 
+        customer_id,
+        change_date,
+        previous_status,
+        new_status
+    FROM RawObservations
+    WHERE previous_status IS NOT NULL 
+      AND new_status <> previous_status
+),
+DeteriorationEvents AS (
+    SELECT 
+        c.customer_id,
+        c.change_date,
+        c.previous_status,
+        c.new_status
+    FROM ActualChanges c
+    JOIN stability_levels l1 ON c.previous_status = l1.stability_status
+    JOIN stability_levels l2 ON c.new_status = l2.stability_status
+    WHERE l2.stability_rank > l1.stability_rank 
+)
+SELECT 
+    d.customer_id,
+    d.change_date,
+    d.previous_status,
+    d.new_status,
+    COUNT(t.ticket_id) AS tickets_within_48h
+FROM DeteriorationEvents d
+LEFT JOIN tickets t
+    ON d.customer_id = t.customer_id
+   AND t.created_at >= d.change_date
+   AND t.created_at < DATEADD(HOUR, 48, CAST(d.change_date AS DATETIME2))
+GROUP BY 
+    d.customer_id,
+    d.change_date,
+    d.previous_status,
+    d.new_status
+ORDER BY d.customer_id, d.change_date;
+--==========================================

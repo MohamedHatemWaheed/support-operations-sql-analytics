@@ -1,0 +1,38 @@
+-- q 18
+WITH LatestStatus AS (
+   SELECT 
+     t.ticket_id,
+     t.created_at,
+     tsh.status AS current_status,
+     tsh.status_at AS current_status_since,
+     ROW_NUMBER() OVER (
+       PARTITION BY t.ticket_id 
+       ORDER BY tsh.status_at DESC, tsh.status_event_id DESC
+       ) AS rn
+    FROM tickets t
+    JOIN ticket_status_history tsh 
+      ON t.ticket_id = tsh.ticket_id
+      WHERE tsh.status_at < '2025-07-01 00:00:00' 
+      AND NOT EXISTS (
+        SELECT 1 
+        FROM ticket_status_history th 
+        WHERE th.ticket_id = t.ticket_id 
+        AND th.status = 'Resolved'
+      )
+)
+SELECT 
+    ticket_id,
+    created_at,
+    current_status,
+    current_status_since,
+    CASE 
+        WHEN current_status = 'Cancelled' THEN 'Cancelled'
+        WHEN current_status IN ('Created', 'Assigned') THEN 'Open - not started'
+        WHEN current_status IN ('In Progress', 'Escalated') THEN 'Open - in work'
+        WHEN current_status = 'Pending Customer' THEN 'Open - waiting on customer'
+        ELSE 'Other state'
+    END AS ticket_state_group
+FROM LatestStatus
+WHERE rn = 1
+ORDER BY ticket_id;
+--======================

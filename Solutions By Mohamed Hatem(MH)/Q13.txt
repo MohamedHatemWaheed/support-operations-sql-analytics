@@ -1,0 +1,24 @@
+-- Q13
+WITH status_intervel AS (
+  SELECT
+    ticket_id,
+    ROW_NUMBER() OVER (PARTITION BY ticket_id ORDER BY status_at ASC,
+    status_event_id ASC) AS status_seq,
+    status, 
+    status_at AS interval_start,
+    COALESCE(LEAD(status_at) OVER (PARTITION BY ticket_id 
+    ORDER BY status_at ASC, status_event_id ASC),'2025-07-01 00:00:00') AS interval_end
+    FROM ticket_status_history
+    WHERE status_at < '2025-07-01 00:00:00')
+
+SELECT 
+    ticket_id, status_seq,status,
+    interval_start,interval_end,
+    CASE 
+        WHEN interval_end = '2025-07-01 00:00:00' THEN 1
+        ELSE 0 
+    END AS is_cutoff_censored,
+    DATEDIFF(MINUTE, interval_start, interval_end) AS duration_minutes
+FROM status_intervel
+ORDER BY ticket_id, status_seq;
+--=============================================

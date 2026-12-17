@@ -1,0 +1,19 @@
+-- q16
+with Reopened_tickets as(
+SELECT 
+status,
+      ticket_id,
+      status_event_id,
+      status_at AS Reopened_at,
+   LAG(status) OVER ( PARTITION BY ticket_id 
+   ORDER BY status_at, status_event_id) AS previous_status,
+   LAG(status_at) OVER (
+   PARTITION BY ticket_id 
+   ORDER BY status_at, status_event_id) AS previous_status_at
+   FROM ticket_status_history
+   )
+   select status_event_id,  ticket_id, Reopened_at,previous_status, previous_status_at,
+   datediff(MINUTE,previous_status_at, Reopened_at) as minutes_since_previous_status
+   from Reopened_tickets
+   where status='Reopened'
+   --===============================

@@ -1,0 +1,30 @@
+-- Q8
+WITH january_tickets AS (
+    SELECT
+        customer_id,
+        COUNT(*) AS jan_tickets
+    FROM tickets
+    WHERE created_at >= '2025-01-01' AND created_at < '2025-02-01'
+    GROUP BY customer_id
+),
+february_tickets AS (
+    SELECT
+        customer_id,
+        COUNT(*) AS feb_tickets
+    FROM tickets
+    WHERE created_at >= '2025-02-01' AND created_at < '2025-03-01'
+    GROUP BY customer_id
+)
+SELECT
+    COALESCE(jt.customer_id, ft.customer_id) AS customer_id,
+    COALESCE(jt.jan_tickets, 0) AS jan_tickets,
+    COALESCE(ft.feb_tickets, 0) AS feb_tickets,
+    CASE
+        WHEN jt.customer_id IS NOT NULL AND ft.customer_id IS NOT NULL THEN 'Both months'
+        WHEN jt.customer_id IS NOT NULL THEN 'January only'
+        ELSE 'February only'
+    END AS cohort
+FROM january_tickets jt
+FULL OUTER JOIN february_tickets ft
+    ON jt.customer_id = ft.customer_id;
+--===================================

@@ -1,0 +1,22 @@
+-- Q9
+WITH RankedStatus AS (
+    SELECT
+        ticket_id,
+        status AS current_status,
+        status_at AS current_status_at,
+        ROW_NUMBER() OVER (
+            PARTITION BY ticket_id
+            ORDER BY status_at DESC, ticket_id DESC
+        ) AS rn
+    FROM ticket_status_history
+)
+SELECT
+    ticket_id,
+    current_status,
+    current_status_at
+FROM RankedStatus
+WHERE rn = 1;
+
+
+
+--==========================================

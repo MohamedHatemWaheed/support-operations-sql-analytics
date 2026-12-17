@@ -1,0 +1,11 @@
+--q11
+SELECT 
+    t.ticket_id, 
+    MIN(tsh.status_at) AS first_in_progress_at
+FROM tickets t
+LEFT JOIN ticket_status_history tsh 
+    ON t.ticket_id = tsh.ticket_id 
+   AND tsh.status = 'In Progress'
+GROUP BY t.ticket_id
+ORDER BY t.ticket_id;
+--==============

@@ -1,0 +1,11 @@
+--Q23
+SELECT 
+    t.ticket_id,
+    COUNT(b.breakdown_id) AS breakdown_count,
+    COALESCE(SUM(b.effort_minutes), 0) AS total_effort_minutes,
+    COALESCE(SUM(b.cost_egp), 0) AS total_cost_egp
+FROM tickets t
+LEFT JOIN ticket_breakdown b ON t.ticket_id = b.ticket_id
+GROUP BY t.ticket_id
+ORDER BY t.ticket_id;
+--=========================-

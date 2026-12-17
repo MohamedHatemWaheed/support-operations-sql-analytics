@@ -1,0 +1,16 @@
+-- q22
+with category_per_cost as(
+SELECT 
+        ticket_id,
+        breakdown_category top_cost_category,
+        SUM(cost_egp) AS category_cost_egp,
+        ROW_NUMBER() OVER (
+            PARTITION BY ticket_id 
+            ORDER BY SUM(cost_egp) DESC, breakdown_category ASC
+        ) AS rn
+    FROM ticket_breakdown
+    GROUP BY ticket_id, breakdown_category
+    )
+select  ticket_id,top_cost_category,category_cost_egp
+from category_per_cost
+where rn=1

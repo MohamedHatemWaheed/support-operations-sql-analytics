@@ -1,0 +1,40 @@
+--q29
+WITH RawObservations AS (
+    SELECT 
+        customer_id,
+        snapshot_date AS change_date,
+        stability_status AS new_status,
+        LAG(stability_status) OVER (
+            PARTITION BY customer_id 
+            ORDER BY snapshot_date
+        ) AS previous_status
+    FROM customer_stability_observations
+),
+ActualChanges AS (
+    SELECT 
+        customer_id,
+        change_date,
+        previous_status,
+        new_status
+    FROM RawObservations
+    WHERE previous_status IS NOT NULL          
+      AND new_status <> previous_status        
+)
+SELECT 
+    c.customer_id,
+    c.change_date,
+    c.previous_status,
+    c.new_status,
+    r1.stability_rank AS previous_rank,
+    r2.stability_rank AS new_rank,
+    CASE 
+        WHEN r2.stability_rank > r1.stability_rank THEN 'Deteriorated'
+        ELSE 'Improved'
+    END AS change_direction
+FROM ActualChanges c
+LEFT JOIN stability_levels r1 
+    ON c.previous_status = r1.stability_status   
+LEFT JOIN stability_levels r2 
+    ON c.new_status = r2.stability_status        
+ORDER BY c.customer_id, c.change_date;
+--===========================
